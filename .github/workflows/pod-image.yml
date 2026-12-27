@@ -50,6 +50,6 @@ jobs:
           context: .
           file: docker/Dockerfile
           push: ${{ github.event_name != 'pull_request' }}
-          tags: ghcr.io/rachitgoel89/mw-comfy:${{ github.sha }}
+          tags: ghcr.io/pumpkin-foundry/mw-comfy:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

@@ -1,7 +1,7 @@
 # CLAUDE.md — Machine Witchcraft
 **Project:** Machine Witchcraft (formerly HTMP — High-Tactile Media Pipeline)
 **Developer:** pumpkinhelmet
-**Repo:** https://github.com/rachitgoel89/machine-witchcraft (private)
+**Repo:** https://github.com/pumpkin-foundry/machine-witchcraft (private)
 
 This file provides Claude Code with full context to set up and operate the Machine Witchcraft system — either locally or in cloud.
 
@@ -37,7 +37,7 @@ ollama --version
 ### 1. Clone & Configure
 
 ```bash
-git clone https://github.com/rachitgoel89/machine-witchcraft.git
+git clone https://github.com/pumpkin-foundry/machine-witchcraft.git
 cd machine-witchcraft
 cp .env.example .env
 # Fill in .env — see Environment Variables section in spec
