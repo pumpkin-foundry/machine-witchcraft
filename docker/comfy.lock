@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "harvested_at": "2026-12-14T16:47:00Z",
+  "repinned_at": "2026-12-14T20:10:00Z",
+  "repin_note": "Fix pass 1: ComfyUI and ComfyUI-KJNodes re-pinned to match the validated volume era. harvested_at is the original harvest time of the other packs; every SHA below was additionally verified to be a public commit via the unauthenticated GitHub API on 2026-12-14. A rebuild is required for this lock to take effect (image build trigger: push to main touching docker/**, a pod-* tag, or workflow_dispatch; Ray approval needed).",
+  "client_prompt_id_supported": true,
+  "comfyui": {
+    "repo": "https://github.com/Comfy-Org/ComfyUI.git",
+    "commit": "b1693ecba9f5b65f8c80ab36b195ab963ec92413",
+    "patches": [],
+    "provenance": "Tag v0.30.0 (lightweight tag; git ls-remote refs/tags/v0.30.0 -> this commit; committer date 2026-08-03T02:49:14Z, message 'ComfyUI v0.30.0'). The validated volume reported ComfyUI 0.30.0 via /system_stats. Replaces 96489a73 (v0.48.0), which was only used because the harvested SHA 004b7753 returned HTTP 422 (not a public commit)."
+  },
+  "custom_nodes": {
+    "ComfyUI-Impact-Pack": {
+      "repo": "https://github.com/ltdrdata/ComfyUI-Impact-Pack.git",
+      "commit": "429d0159ad429e64d2b3916e6e7be9c22d025c3c",
+      "patches": [],
+      "provenance": "Harvested 2026-12-14; verified public commit (committer date 2026-04-19)."
+    },
+    "ComfyUI-Impact-Subpack": {
+      "repo": "https://github.com/ltdrdata/ComfyUI-Impact-Subpack.git",
+      "commit": "50c7b71a6a224734cc9b21963c6d1926816a97f1",
+      "patches": [],
+      "provenance": "Harvested 2026-12-14; verified public commit (committer date 2025-07-22)."
+    },
+    "ComfyUI-PuLID-Flux": {
+      "repo": "https://github.com/balazik/ComfyUI-PuLID-Flux.git",
+      "commit": "a80912fc3435c358607bf4b43a58dbcbebdb09ff",
+      "patches": [
+        "patches/ComfyUI-PuLID-Flux.patch"
+      ],
+      "provenance": "balazik fork, harvested 2026-12-14; verified public commit (2024-10-03). docker/patches/ComfyUI-PuLID-Flux.patch edits pulidflux.py inside this pack only (adds defaulted kwargs to its forward_orig); it does not touch ComfyUI core."
+    },
+    "ComfyUI-FASHN-VTON": {
+      "repo": "https://github.com/drphero/ComfyUI-FASHN-VTON.git",
+      "commit": "7baa084e0e03862064681f27e2fa76f1e2666fe6",
+      "patches": [],
+      "provenance": "Harvested 2026-12-14; verified public commit (2026-02-08)."
+    },
+    "ComfyUI-KJNodes": {
+      "repo": "https://github.com/kijai/ComfyUI-KJNodes.git",
+      "commit": "d3cfe21625e5170126ce06fbfcfe1d88108688c3",
+      "patches": [],
+      "provenance": "Last kijai/ComfyUI-KJNodes commit on or before 2026-09-18T23:59:59Z (2026-09-13T12:13:32Z 'version 1.5.2'), resolved via the GitHub commits API with until=. Replaces 2a64f592 (2026-12-09), which postdates the validated volume. The volume's exact KJNodes commit is unknown."
+    },
+    "ComfyUI-CLIPSeg": {
+      "repo": "https://github.com/time-river/ComfyUI-CLIPSeg.git",
+      "commit": "288a19f26d05e2d3b79ea7bfe7c4d31e26d1edd8",
+      "patches": [],
+      "provenance": "Harvested 2026-12-14; verified public commit (2024-04-01)."
+    },
+    "ComfyUI-Detail-Daemon": {
+      "repo": "https://github.com/Jonseed/ComfyUI-Detail-Daemon.git",
+      "commit": "3394e44afea04ed0188fb37b21f0d9952469766b",
+      "patches": [],
+      "provenance": "Harvested 2026-12-14; verified public commit (2026-08-18)."
+    }
+  }
+}

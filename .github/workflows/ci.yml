@@ -1,0 +1,21 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.14"
+      # CI installs from uv.lock (runtime deps + dev group) so tool versions
+      # match local runs exactly. requirements-parser.txt (torch) and
+      # requirements-face.txt are local-only and must never be installed here.
+      - name: Install from uv.lock
+        run: uv sync --locked --python 3.14
+      - name: Iron Gate
+        run: tools/ci.sh

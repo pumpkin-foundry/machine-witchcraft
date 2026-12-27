@@ -1,0 +1,20 @@
+# Read-only model paths pointing at the RunPod network volume (m4st8dtubr).
+# entrypoint.sh ALSO symlinks /opt/ComfyUI/models -> /workspace/runpod-slim/ComfyUI/models
+# for node packs that hardcode folder_paths.models_dir (PuLID, facexlib, FASHN, CLIPSeg).
+runpod_volume:
+  base_path: /workspace/runpod-slim/ComfyUI/models
+  checkpoints: checkpoints
+  clip: clip
+  clip_vision: clip_vision
+  controlnet: controlnet
+  diffusion_models: diffusion_models
+  embeddings: embeddings
+  fashn-vton: fashn-vton
+  insightface: insightface
+  loras: loras
+  pulid: pulid
+  text_encoders: text_encoders
+  ultralytics: ultralytics
+  unet: unet
+  upscale_models: upscale_models
+  vae: vae

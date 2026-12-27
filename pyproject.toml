@@ -1,0 +1,109 @@
+[project]
+name = "machine-witchcraft"
+version = "0.0.0"
+description = "Machine Witchcraft: headless bulk image generation pipeline (ComfyUI orchestration)"
+# agent/models.py relies on PEP 649 (deferred annotations), so 3.14 is a hard floor.
+requires-python = ">=3.14,<3.15"
+# Runtime dependencies. Mirrors requirements.txt (the CI install); a test
+# (tests/test_ci_gate.py) asserts the two stay in sync. requirements-parser.txt
+# (torch) and requirements-face.txt are LOCAL-ONLY and never part of CI.
+dependencies = [
+    "pydantic>=2.7,<3",
+    "httpx>=0.27,<1",
+    "python-dotenv>=1.0,<2",
+    "pillow>=11,<13",
+    "numpy>=2,<3",
+    "mediapipe>=0.10.35,<0.11",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<9",
+    "pytest-asyncio>=0.24,<1",
+    "ruff>=0.5,<1",
+    "mypy>=1.10,<2",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+extend-exclude = ["scratch", "archive", "experiments", "capybara_3d"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DTZ", "T20", "PGH", "BLE", "S110", "ASYNC", "PT"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# T20 (print) is allowed only in CLI entry scripts, whose stdout is their
+# user interface. It is never allowed in agent/.
+# ASYNC230/ASYNC240 are also waived for the four one-shot runners: each reads
+# its job JSON and creates its output dir once at start-up, before any
+# concurrent work exists, so the blocking call cannot stall anything.
+"generate_from_json.py" = ["T20", "ASYNC230", "ASYNC240"]
+"refine_skin_from_json.py" = ["T20", "ASYNC230", "ASYNC240"]
+"garment_swap_from_json.py" = ["T20", "ASYNC230", "ASYNC240"]
+"upscale_from_json.py" = ["T20", "ASYNC230", "ASYNC240"]
+"enrich_prompt.py" = ["T20"]
+"pipeline.py" = ["T20"]
+"qa_cli.py" = ["T20"]
+"ledger_cli.py" = ["T20"]
+"pod_cli.py" = ["T20"]
+"render_cli.py" = ["T20"]
+"derive_regions.py" = ["T20"]
+"tools/*" = ["T20"]
+
+[tool.ruff.format]
+quote-style = "double"
+# ruff >= 0.17 also reformats python code blocks inside markdown; docs are
+# prose, not source, so keep them out of the formatter.
+exclude = ["*.md"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unused_ignores = true
+files = [
+    "agent",
+    "pipeline.py",
+    "qa_cli.py",
+    "ledger_cli.py",
+    "pod_cli.py",
+    "render_cli.py",
+    "generate_from_json.py",
+    "refine_skin_from_json.py",
+    "garment_swap_from_json.py",
+    "upscale_from_json.py",
+    "enrich_prompt.py",
+]
+
+# Per-module stub gaps, replacing the former global ignore_missing_imports
+# (which silently turned every untyped third-party import into Any).
+[[tool.mypy.overrides]]
+module = [
+    "mediapipe", "mediapipe.*",
+    "cv2", "cv2.*",
+    # LOCAL-ONLY deps (requirements-parser.txt, requirements-face.txt), never installed in CI; imported lazily.
+    "torch", "torch.*", "torchvision", "torchvision.*", "transformers", "transformers.*",
+    "insightface", "insightface.*", "onnxruntime", "onnxruntime.*",
+]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["agent.qa", "agent.qa.*"]
+disallow_any_unimported = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "--strict-markers -p no:cacheprovider"
+xfail_strict = true
+# A never-awaited coroutine surfaces at GC time as an unraisable exception, not a
+# RuntimeWarning, so the pytest unraisable/thread categories must be errors too.
+filterwarnings = [
+    "error::RuntimeWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+    "error::pytest.PytestUnhandledThreadExceptionWarning",
+]
+markers = [
+    "slow: real-file tests that need mediapipe + the pose model asset (see tools/fetch_pose_model.sh), or torch/torchvision/transformers + the human-parser model asset (see tools/fetch_parser_model.sh and requirements-parser.txt)",
+]

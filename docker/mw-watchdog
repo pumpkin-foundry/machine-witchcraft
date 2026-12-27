@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+"""In-pod budget & idle watchdog (stdlib-only; the billing backstop of last resort).
+
+Enforces:
+  - Absolute deadline (D17): MW_DEADLINE_EPOCH, persisted in /run/mw/deadline on first
+    computation and NEVER recomputed, so a supervisor restart cannot grant a fresh cap
+    (PM-14). It may only be TIGHTENED from the pod's real costPerHr, never extended.
+  - Deadline ALWAYS wins over activity (RP-04).
+  - Idle timeout (MW_IDLE_TIMEOUT_S): tracks queue_running/pending, new /history entries and
+    /run/mw/lease_until.
+  - Self-termination through https://api.runpod.io/graphql. A GraphQL failure is HTTP 200 with
+    an ``errors`` body, so success is only ever declared after a follow-up pod query CONFIRMS
+    the pod is gone / TERMINATED / EXITED. main() never returns before that confirmation.
+  - 401/403: writes /run/mw/WATCHDOG_KEY_FORBIDDEN and keeps retrying; never exits.
+  - All logging is best-effort (OSError/ValueError swallowed) so a full volume cannot kill it.
+  - The API key travels ONLY in the Authorization header; it is never logged.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+GRAPHQL_URL = "https://api.runpod.io/graphql"
+RUN_DIR = Path(os.environ.get("MW_RUN_DIR", "/run/mw"))
+COMFY_URL = "http://127.0.0.1:8188"
+POLL_INTERVAL_S = 30.0
+GONE_STATUSES = frozenset({"TERMINATED", "EXITED"})
+CONFIRM_POLLS = 6
+CONFIRM_POLL_INTERVAL_S = 5.0
+FORBIDDEN_RETRY_S = 60.0
+MAX_BACKOFF_S = 60.0
+
+
+def _log(msg: str) -> None:
+    """Best-effort log line; a full disk / closed pipe must never kill the watchdog."""
+    try:
+        print(f"[mw-watchdog] {msg}", flush=True)
+    except (OSError, ValueError):
+        return
+
+
+def tighten_deadline(
+    current_deadline: int,
+    *,
+    created_at_epoch: float,
+    cap_usd: float,
+    cost_per_hr: float,
+) -> int:
+    """Only tighten deadline from real costPerHr; NEVER extend beyond current_deadline."""
+    if cost_per_hr <= 0.0 or cap_usd <= 0.0:
+        return current_deadline
+    tightened = int(math.floor(created_at_epoch + (cap_usd / cost_per_hr) * 3600.0))
+    return min(current_deadline, tightened)
+
+
+def read_persisted_deadline(path: Path) -> int | None:
+    try:
+        return int(path.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return None
+
+
+def persist_int(path: Path, value: int, what: str) -> None:
+    """Atomically persist an integer; best effort (never raises OSError)."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(str(int(value)), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError as exc:
+        _log(f"could not persist {what} ({type(exc).__name__})")
+
+
+def persist_deadline(path: Path, deadline: int) -> None:
+    persist_int(path, deadline, "deadline")
+
+
+def resolve_deadline(env_value: str | None, path: Path, now: float) -> int:
+    """Return the authoritative deadline and persist it.
+
+    An existing persisted deadline is never recomputed or extended: the result is the
+    minimum of the persisted value and the env value (tighten-only).
+    """
+    persisted = read_persisted_deadline(path)
+    env_deadline: int | None = None
+    if env_value:
+        try:
+            env_deadline = int(env_value)
+        except ValueError:
+            _log("MW_DEADLINE_EPOCH is not an integer; ignoring")
+    if persisted is not None and env_deadline is not None:
+        deadline = min(persisted, env_deadline)
+    elif persisted is not None:
+        deadline = persisted
+    elif env_deadline is not None:
+        deadline = env_deadline
+    else:
+        deadline = int(now) + 3600
+    if deadline != persisted:
+        persist_deadline(path, deadline)
+    return deadline
+
+
+class GraphQLError(RuntimeError):
+    """HTTP 200 with an ``errors`` body, or a body missing the expected data."""
+
+
+def graphql_request(api_key: str, query: str) -> dict[str, Any]:
+    """POST a GraphQL query; the key is sent ONLY as ``Authorization: Bearer``."""
+    body = json.dumps({"query": query}).encode("utf-8")
+    req = urllib.request.Request(  # noqa: S310
+        GRAPHQL_URL,
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "mw-watchdog",
+            "Authorization": f"Bearer {api_key}",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:  # noqa: S310
+        parsed = json.loads(resp.read().decode("utf-8"))
+    if not isinstance(parsed, dict):
+        raise GraphQLError("non-object GraphQL response")
+    return parsed
+
+
+def http_get_json(url: str) -> dict[str, Any] | None:
+    try:
+        with urllib.request.urlopen(url, timeout=5) as resp:  # noqa: S310
+            data = json.loads(resp.read().decode("utf-8"))
+            return data if isinstance(data, dict) else None
+    except Exception as exc:  # noqa: BLE001 - IncompleteRead/BadStatusLine are not OSErrors
+        _log(f"comfy poll failed: {type(exc).__name__}")  # type only, never bodies
+        return None
+
+
+def _describe(exc: BaseException) -> str:
+    code = getattr(exc, "code", None)
+    return f"{type(exc).__name__}" + (f" http={code}" if code is not None else "")
+
+
+class Watchdog:
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        pod_id: str,
+        deadline: int,
+        idle_timeout_s: int,
+        cap_usd: float,
+        clock: Callable[[], float] | None = None,
+        sleep: Callable[[float], None] | None = None,
+        graphql: Callable[[str, str], dict[str, Any]] = graphql_request,
+        http_get: Callable[[str], dict[str, Any] | None] = http_get_json,
+        lease_path: Path | None = None,
+        run_dir: Path | None = None,
+        deadline_path: Path | None = None,
+    ) -> None:
+        self.api_key = api_key
+        self.pod_id = pod_id
+        self.deadline = deadline
+        self.idle_timeout_s = idle_timeout_s
+        self.cap_usd = cap_usd
+        # Resolve at call time (not definition time) so the module-level time functions can
+        # be substituted by a fake clock.
+        self.clock: Callable[[], float] = clock if clock is not None else lambda: time.time()
+        self.sleep: Callable[[float], None] = (
+            sleep if sleep is not None else lambda s: time.sleep(s)
+        )
+        self.graphql = graphql
+        self.http_get = http_get
+        self.run_dir = run_dir if run_dir is not None else RUN_DIR
+        self.lease_path = lease_path if lease_path is not None else self.run_dir / "lease_until"
+        self.deadline_path = (
+            deadline_path if deadline_path is not None else self.run_dir / "deadline"
+        )
+        self.last_active_path = self.run_dir / "last_active"
+        self.heartbeat_path = self.run_dir / "watchdog.heartbeat"
+
+    # -- API helpers ----------------------------------------------------------------
+
+    def _escalate_forbidden(self) -> None:
+        _log("KEY_FORBIDDEN: API key lacks permission; will keep retrying every 60s")
+        try:
+            self.run_dir.mkdir(parents=True, exist_ok=True)
+            (self.run_dir / "WATCHDOG_KEY_FORBIDDEN").write_text(
+                f"{int(self.clock())}\n", encoding="utf-8"
+            )
+        except OSError as exc:
+            _log(f"could not write WATCHDOG_KEY_FORBIDDEN ({type(exc).__name__})")
+
+    def _call(self, query: str) -> dict[str, Any] | None:
+        """Run a query. Returns the parsed body, or None on any failure (already logged)."""
+        try:
+            body = self.graphql(self.api_key, query)
+        except urllib.error.HTTPError as exc:
+            if exc.code in (401, 403):
+                self._escalate_forbidden()
+                self.sleep(FORBIDDEN_RETRY_S)
+            else:
+                _log(f"graphql HTTP {exc.code}")
+            return None
+        except Exception as exc:  # noqa: BLE001
+            _log(f"graphql failure: {_describe(exc)}")
+            return None
+        return body
+
+    def _try_terminate(self) -> bool:
+        body = self._call(f'mutation {{ podTerminate(input: {{podId: "{self.pod_id}"}}) }}')
+        if body is None:
+            return False
+        if body.get("errors"):
+            _log("podTerminate returned a GraphQL errors body; NOT treating as success")
+            return False
+        data = body.get("data")
+        if not isinstance(data, dict) or "podTerminate" not in data:
+            _log("podTerminate response lacks data.podTerminate; NOT treating as success")
+            return False
+        return True
+
+    def _confirm_gone(self) -> bool:
+        query = f'query {{ pod(input: {{podId: "{self.pod_id}"}}) {{ id desiredStatus }} }}'
+        for attempt in range(CONFIRM_POLLS):
+            body = self._call(query)
+            if body is not None and not body.get("errors"):
+                # Positive evidence only: a SUCCESSFUL query (no errors) that returns a null pod
+                # or a terminal status. Error text (even "not found") proves nothing.
+                data = body.get("data")
+                if isinstance(data, dict) and "pod" in data:
+                    pod = data["pod"]
+                    if pod is None:
+                        return True
+                    if isinstance(pod, dict) and pod.get("desiredStatus") in GONE_STATUSES:
+                        return True
+            if attempt + 1 < CONFIRM_POLLS:
+                self.sleep(CONFIRM_POLL_INTERVAL_S)
+        return False
+
+    def terminate_until_confirmed(self) -> None:
+        """Loop (with backoff) until a pod query proves the pod is gone. Never returns early."""
+        backoff = 5.0
+        while True:
+            if self._try_terminate() and self._confirm_gone():
+                _log(f"pod {self.pod_id} confirmed terminated")
+                return
+            _log(f"terminate not confirmed; retry in {backoff}s")
+            self.sleep(backoff)
+            backoff = min(MAX_BACKOFF_S, backoff * 2.0)
+
+    # -- deadline tightening --------------------------------------------------------
+
+    def tighten_from_api(self) -> None:
+        """One-shot: tighten the deadline from the real costPerHr (never extends)."""
+        for fields in ("costPerHr createdAt lastStartedAt", "costPerHr lastStartedAt"):
+            body = self._call(f'query {{ pod(input: {{podId: "{self.pod_id}"}}) {{ {fields} }} }}')
+            if body is None:
+                return
+            if body.get("errors"):
+                continue  # e.g. createdAt not queryable: retry with the verified fields
+            data = body.get("data")
+            pod = data.get("pod") if isinstance(data, dict) else None
+            if not isinstance(pod, dict) or not pod.get("costPerHr"):
+                return
+            anchor_raw = pod.get("createdAt") or pod.get("lastStartedAt")
+            if not anchor_raw:
+                return
+            try:
+                cost = float(pod["costPerHr"])
+                anchor = (
+                    datetime.fromisoformat(str(anchor_raw).replace("Z", "+00:00"))
+                    .astimezone(UTC)
+                    .timestamp()
+                )
+            except (ValueError, TypeError) as exc:
+                _log(f"could not parse pod cost/anchor ({type(exc).__name__})")
+                return
+            new = tighten_deadline(
+                self.deadline, created_at_epoch=anchor, cap_usd=self.cap_usd, cost_per_hr=cost
+            )
+            if new != self.deadline:
+                self.deadline = new
+                persist_deadline(self.deadline_path, new)
+            _log(f"deadline={self.deadline} (costPerHr={cost})")
+            return
+
+    # -- main loop ------------------------------------------------------------------
+
+    def _lease_active(self, now: float) -> bool:
+        try:
+            return float(self.lease_path.read_text(encoding="utf-8").strip()) > now
+        except (OSError, ValueError):
+            return False
+
+    def run(self) -> int:
+        if self.api_key and self.pod_id:
+            self.tighten_from_api()
+        now0 = self.clock()
+        # last_active survives a supervisor restart (like the deadline): a restart can never
+        # push the idle shutdown out. Only the persisted value, if sane, is used.
+        persisted = read_persisted_deadline(self.last_active_path)
+        resumed = persisted is not None and persisted <= now0
+        last_active = float(persisted) if resumed and persisted is not None else now0
+        seen_history: set[str] = set()
+        comfy_seen_up = resumed
+        if not resumed:
+            persist_int(self.last_active_path, int(last_active), "last_active")
+
+        while True:
+            try:
+                now = self.clock()
+                # Liveness signal for the host (agent.pod.health.check_watchdog); best effort.
+                persist_int(self.heartbeat_path, int(now), "heartbeat")
+                if now >= self.deadline:
+                    _log("deadline reached; terminating pod (deadline beats activity)")
+                    return self._finish()
+                stats = self.http_get(f"{COMFY_URL}/system_stats")
+                if stats is not None:
+                    if not comfy_seen_up:
+                        comfy_seen_up = True
+                        last_active = now
+                    queue = self.http_get(f"{COMFY_URL}/queue") or {}
+                    hist = self.http_get(f"{COMFY_URL}/history") or {}
+                    new_hist = set(hist.keys()) - seen_history
+                    seen_history.update(new_hist)
+                    if (
+                        queue.get("queue_running")
+                        or queue.get("queue_pending")
+                        or new_hist
+                        or self._lease_active(now)
+                    ):
+                        last_active = now
+                    persist_int(self.last_active_path, int(last_active), "last_active")
+                if (now - last_active) >= self.idle_timeout_s:
+                    _log(f"idle for {self.idle_timeout_s}s; terminating pod")
+                    return self._finish()
+            except Exception as exc:  # noqa: BLE001 - the backstop loop must never die
+                _log(f"loop iteration error ({_describe(exc)}); continuing")
+            self.sleep(POLL_INTERVAL_S)
+
+    def _finish(self) -> int:
+        if not (self.api_key and self.pod_id):
+            _log("no API key / pod id: cannot self-terminate; staying alive and retrying")
+            while True:
+                self.sleep(MAX_BACKOFF_S)
+        self.terminate_until_confirmed()
+        return 0
+
+
+def _self_test() -> int:
+    assert tighten_deadline(2000, created_at_epoch=1000, cap_usd=1.0, cost_per_hr=3.6) == 2000
+    assert tighten_deadline(5000, created_at_epoch=1000, cap_usd=1.0, cost_per_hr=3.6) == 2000
+    assert tighten_deadline(1500, created_at_epoch=1000, cap_usd=1.0, cost_per_hr=3.6) == 1500
+    print("mw-watchdog self-test PASSED")
+    return 0
+
+
+def main() -> int:
+    if "--self-test" in sys.argv:
+        return _self_test()
+
+    api_key = os.environ.get("MW_POD_API_KEY") or os.environ.get("RUNPOD_API_KEY", "")
+    pod_id = os.environ.get("RUNPOD_POD_ID", "")
+    dog = Watchdog(
+        api_key=api_key,
+        pod_id=pod_id,
+        deadline=resolve_deadline(
+            os.environ.get("MW_DEADLINE_EPOCH"), RUN_DIR / "deadline", time.time()
+        ),
+        idle_timeout_s=int(os.environ.get("MW_IDLE_TIMEOUT_S", "900")),
+        cap_usd=float(os.environ.get("MW_CAP_USD", "3.0")),
+    )
+    return dog.run()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

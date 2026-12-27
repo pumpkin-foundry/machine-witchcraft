@@ -1,0 +1,65 @@
+{
+  "body_loras": [
+    [
+      "detailed_imperfect_skin_flux.safetensors",
+      0.6
+    ],
+    [
+      "real_skin_texture_flux.safetensors",
+      0.5
+    ],
+    [
+      "natural_breasts_flux.safetensors",
+      0.6
+    ],
+    [
+      "remove_clothing_censors_v2.safetensors",
+      0.6
+    ]
+  ],
+  "checkpoint_unet": "flux1-krea-dev_fp8_scaled.safetensors",
+  "controlnet": null,
+  "denoise": 0.19,
+  "face_loras": [
+    [
+      "saree_lora.safetensors",
+      0.9
+    ],
+    [
+      "detailed_imperfect_skin_flux.safetensors",
+      0.6
+    ],
+    [
+      "real_skin_texture_flux.safetensors",
+      0.5
+    ]
+  ],
+  "facedetailer": {
+    "cfg": 1.0,
+    "denoise": 0.22,
+    "hand_detailer_node_44": "SKIPPED",
+    "node": 43,
+    "runs": 1,
+    "sampler": "euler",
+    "scheduler": "beta",
+    "steps": 20
+  },
+  "mode": "img2img from H6_outdoor_washroom_draping_stage1.png",
+  "name": "H6_outdoor_washroom_draping",
+  "prompt": "<scrubbed prompt placeholder>",
+  "prompt_id": "00000000-0000-4000-8000-000000000006",
+  "pulid": "OFF in Stage 2",
+  "sampler": {
+    "flux_guidance": 2.5,
+    "name": "euler",
+    "scheduler": "beta",
+    "size": [
+      768,
+      1152
+    ],
+    "steps": 20
+  },
+  "seed": 920001,
+  "source": "prompt_studio.json (Ray-approved), prefixed with skin triggers; 'She stands' and 'light sheen of water' stripped",
+  "stage": 2
+}

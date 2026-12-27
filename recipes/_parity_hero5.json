@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "recipe_name": "parity_hero5",
+  "character_id": "persona_1",
+  "wardrobe_mode": "nude",
+  "pose_id": "pose_hero5",
+  "stages": [
+    {
+      "name": "pose_lock",
+      "kind": "txt2img",
+      "unet": "flux1-dev-fp8.safetensors",
+      "width": 768,
+      "height": 1152,
+      "denoise": 1.0,
+      "sampler": {
+        "steps": 26,
+        "guidance": 2.5,
+        "sampler_name": "euler",
+        "scheduler": "beta"
+      },
+      "t5xxl": "raw candid 35mm documentary photograph",
+      "body_loras": [
+        {
+          "lora_name": "detailed_imperfect_skin_flux.safetensors",
+          "lora_strength": 0.6
+        },
+        {
+          "lora_name": "real_skin_texture_flux.safetensors",
+          "lora_strength": 0.5
+        },
+        {
+          "lora_name": "natural_breasts_flux.safetensors",
+          "lora_strength": 0.6
+        },
+        {
+          "lora_name": "remove_clothing_censors_v2.safetensors",
+          "lora_strength": 0.6
+        }
+      ],
+      "controlnet": {
+        "control_net_name": "FLUX.1-dev-ControlNet-Union-Pro.safetensors",
+        "union_type": "pose",
+        "image_name": "mw_poses/mw_c4920e7af1e64138.png",
+        "strength": 0.68,
+        "start_percent": 0.0,
+        "end_percent": 0.7
+      },
+      "pulid": {
+        "reference_image": "output/persona_1_gold_v2_seed910004.png",
+        "weight": 0.9,
+        "start_at": 0.0,
+        "end_at": 1.0,
+        "provider": "CUDA"
+      },
+      "face_detailer": {
+        "denoise": 0.4,
+        "steps": 20,
+        "scheduler": "simple",
+        "loras": [
+          {
+            "lora_name": "saree_lora.safetensors",
+            "lora_strength": 0.9
+          },
+          {
+            "lora_name": "detailed_imperfect_skin_flux.safetensors",
+            "lora_strength": 0.6
+          },
+          {
+            "lora_name": "real_skin_texture_flux.safetensors",
+            "lora_strength": 0.5
+          }
+        ]
+      },
+      "hand_detailer": {
+        "denoise": 0.4,
+        "steps": 20,
+        "scheduler": "simple"
+      }
+    },
+    {
+      "name": "krea_refine",
+      "kind": "img2img",
+      "unet": "flux1-krea-dev_fp8_scaled.safetensors",
+      "denoise": 0.19,
+      "sampler": {
+        "steps": 20,
+        "guidance": 2.5,
+        "sampler_name": "euler",
+        "scheduler": "beta"
+      },
+      "t5xxl": "raw candid 35mm documentary photograph",
+      "body_loras": [
+        {
+          "lora_name": "detailed_imperfect_skin_flux.safetensors",
+          "lora_strength": 0.6
+        },
+        {
+          "lora_name": "real_skin_texture_flux.safetensors",
+          "lora_strength": 0.5
+        },
+        {
+          "lora_name": "natural_breasts_flux.safetensors",
+          "lora_strength": 0.6
+        },
+        {
+          "lora_name": "remove_clothing_censors_v2.safetensors",
+          "lora_strength": 0.6
+        }
+      ],
+      "pulid": {
+        "reference_image": "output/persona_1_gold_v2_seed910004.png",
+        "weight": 0.9,
+        "start_at": 0.0,
+        "end_at": 1.0,
+        "provider": "CUDA"
+      },
+      "face_detailer": {
+        "denoise": 0.4,
+        "steps": 20,
+        "scheduler": "simple",
+        "loras": [
+          {
+            "lora_name": "saree_lora.safetensors",
+            "lora_strength": 0.9
+          },
+          {
+            "lora_name": "detailed_imperfect_skin_flux.safetensors",
+            "lora_strength": 0.6
+          },
+          {
+            "lora_name": "real_skin_texture_flux.safetensors",
+            "lora_strength": 0.5
+          }
+        ]
+      },
+      "hand_detailer": {
+        "denoise": 0.4,
+        "steps": 20,
+        "scheduler": "simple"
+      }
+    }
+  ],
+  "overrides": [
+    "single_face_detailer",
+    "single_pulid"
+  ]
+}

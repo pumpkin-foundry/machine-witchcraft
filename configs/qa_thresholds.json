@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "evaluator_version": "0.1.0",
+  "metrics": {
+    "identity": {
+      "calibrated": false,
+      "gating": false,
+      "edges": "inclusive",
+      "params": {
+        "same_min": 0.32,
+        "different_max": 0.20,
+        "min_face_px": 80,
+        "min_det_score": 0.50,
+        "max_yaw_deg": 45.0
+      }
+    },
+    "skin_hf": {
+      "calibrated": false,
+      "gating": false,
+      "edges": "inclusive",
+      "params": {
+        "lo": 15.0,
+        "hi": 180.0,
+        "grain_ratio_max": 0.50,
+        "min_mask_area_ratio": 0.02,
+        "canonical_short_edge": 768
+      }
+    },
+    "clothing_leak": {
+      "calibrated": false,
+      "gating": false,
+      "edges": "inclusive",
+      "params": {
+        "max_leak_ratio": 0.05,
+        "drape_mismatch_threshold": 0.30,
+        "torso_absorbed_ratio": 0.05
+      }
+    },
+    "pose_adherence": {
+      "calibrated": false,
+      "gating": false,
+      "edges": "inclusive",
+      "params": {
+        "max_median_error": 0.25,
+        "min_shared_joints": 6,
+        "lr_swap_margin": 0.20,
+        "aspect_rel_tol": 0.01
+      }
+    }
+  }
+}

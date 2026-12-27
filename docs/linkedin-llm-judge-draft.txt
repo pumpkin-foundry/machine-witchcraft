@@ -1,0 +1,126 @@
+Using the same LLM that wrote your design doc to review it is a bias trap.
+
+
+
+It knows what it intended. It will not catch what it missed.
+
+
+
+So I built a multi-agent judge workflow instead. Two independent LLMs review every
+
+design doc and code change. A third cross-analyzes their findings. Here is the
+
+engineering breakdown.
+
+
+
+STACK:
+
+- Claude Code: writes, commits, orchestrates
+
+- Antigravity CLI (Gemini 3.1 Pro): interactive reviewer, runs in a tmux pane
+
+- Mistral Large: API-based reviewer, called in parallel
+
+- tmux: inter-process communication between agents
+
+- JSON: structured handshake protocol between agents
+
+
+
+HOW IT WORKS:
+
+
+
+On every commit, the orchestrator writes a review request to a JSON file:
+
+ { commit_hash, changed_files, focus, respond_via }
+
+
+
+This gets passed to both reviewers simultaneously. Gemini runs interactively via
+
+tmux send-keys so you can watch it reason in real time. Mistral runs headless via
+
+direct API call. Both return findings grouped as CRITICAL / HIGH / MEDIUM / LOW.
+
+
+
+A third Mistral call cross-analyzes both reviews:
+
+- What did both flag independently? (highest confidence, fix first)
+
+- What did only one catch? (model-specific blind spots)
+
+
+
+When the user approves Gemini's findings, Gemini writes its review to a response
+
+JSON file and runs a one-line bash script that pings the CC pane to close the loop.
+
+
+
+WHY IT WORKS:
+
+
+
+The two models have different architectures, training data, and failure modes.
+
+They consistently surface different classes of issues on the same input.
+
+
+
+One tends to catch system integration and async execution gaps.
+
+The other tends to catch data layer and concurrency risks.
+
+
+
+Neither is complete alone. Together they cover more ground than any single reviewer.
+
+
+
+THE KEY ENGINEERING DETAIL:
+
+
+
+The JSON handshake carries commit hash, diff summary, and a focused review prompt.
+
+The models review what changed, not the entire codebase. Keeps each review tight,
+
+fast, and relevant to the actual delta.
+
+
+
+Cost per review: fractions of a cent on Mistral. Zero on Gemini (AI Pro subscription).
+
+Time per review: under 3 minutes for both reviews plus cross-analysis.
+
+
+
+This now runs on every commit. Two opinions, one cross-analysis, zero copy-paste.
+
+
+
+Architecture:
+
+  Claude Code
+  commits + writes review request (JSON)
+        |
+        +---------------------------+
+        |                           |
+  Gemini 3.1 Pro              Mistral Large
+  interactive, tmux           headless, API
+        |                           |
+        +---------------------------+
+                    |
+             Cross-Analysis
+        both flagged = must fix
+        one only = blind spot
+                    |
+           Priority fix list
+                    |
+             Claude Code
+               (loop)
+
+#AIEngineering #LLM #DevTools #BuildInPublic #SoftwareArchitecture #Gemini #Mistral #ClaudeCode

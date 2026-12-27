@@ -1,0 +1,7 @@
+# Skips that are permitted in a pytest run (CI-01). One pytest node id per line;
+# text after "#" is the mandatory reason. Any skip not listed here FAILS the
+# run (see tests/conftest.py). Both tests below are `slow`-marked, so they are
+# deselected by `-m "not slow"` and only run on a developer machine that has
+# the model assets. Set MW_REQUIRE_SLOW=1 to make even these skips fail.
+tests/test_garment_regions.py::test_derive_upper_garment_region_matches_known_good_bbox_on_reference_image  # needs the local reference image and the human-parser model asset (requirements-parser.txt)
+tests/test_pose_regions.py::test_derive_regions_on_real_reference_photo_are_plausible  # needs mediapipe, the pose model asset and the local reference photo

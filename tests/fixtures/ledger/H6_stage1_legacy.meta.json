@@ -1,0 +1,80 @@
+{
+  "body_loras": [
+    [
+      "detailed_imperfect_skin_flux.safetensors",
+      0.6
+    ],
+    [
+      "real_skin_texture_flux.safetensors",
+      0.5
+    ],
+    [
+      "natural_breasts_flux.safetensors",
+      0.6
+    ],
+    [
+      "remove_clothing_censors_v2.safetensors",
+      0.6
+    ]
+  ],
+  "checkpoint_unet": "flux1-dev-fp8.safetensors",
+  "controlnet": {
+    "end_percent": 0.55,
+    "scale_about_centre": 0.87,
+    "skeleton": "skel_pose_one_arm_sway_wide_padded.png",
+    "strength": 0.55,
+    "wide_factors": {
+      "10": 1.2,
+      "11": 1.9,
+      "12": 1.55,
+      "13": 1.2,
+      "2": 1.25,
+      "3": 1.35,
+      "4": 1.5,
+      "5": 1.25,
+      "6": 1.35,
+      "7": 1.5,
+      "8": 1.9,
+      "9": 1.55
+    }
+  },
+  "denoise": 1.0,
+  "face_loras": [
+    [
+      "saree_lora.safetensors",
+      0.9
+    ],
+    [
+      "detailed_imperfect_skin_flux.safetensors",
+      0.6
+    ],
+    [
+      "real_skin_texture_flux.safetensors",
+      0.5
+    ]
+  ],
+  "facedetailer": "SKIPPED in Stage 1 (node 9 <- node 8; hand detailer 44 also skipped)",
+  "mode": "fresh txt2img + ControlNet pose lock",
+  "name": "H6_outdoor_washroom_draping",
+  "prompt": "<scrubbed prompt placeholder>",
+  "prompt_id": "00000000-0000-4000-8000-000000000016",
+  "pulid": {
+    "end_at": 1.0,
+    "ref": "persona_1_gold_v2_seed910004.png",
+    "start_at": 0.0,
+    "weight": 0.9
+  },
+  "sampler": {
+    "flux_guidance": 2.5,
+    "name": "euler",
+    "scheduler": "beta",
+    "size": [
+      768,
+      1152
+    ],
+    "steps": 26
+  },
+  "seed": 920001,
+  "source": "prompt_studio.json (Ray-approved), prefixed with skin triggers; 'She stands' and 'light sheen of water' stripped",
+  "stage": 1
+}

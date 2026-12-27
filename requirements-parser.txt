@@ -1,0 +1,18 @@
+# Clothing-segmentation detail regions. LOCAL-MAC-ONLY -- never installed on
+# the pod, never installed in CI. agent/garment_regions.py's torch/torchvision/
+# transformers imports are local to parse_human(); the geometry layer needs only
+# numpy and is fully tested without these. See docs/superpowers/specs/
+# 2026-09-16-clothing-segmentation-regions.md sections 4.1 and 6.2.
+torch>=2.14,<3
+transformers>=5.17,<6
+
+# NOT optional, and NOT a transitive dependency of transformers. Under the
+# pinned transformers 5.x, SegformerImageProcessor is torchvision-BACKED:
+# transformers/models/segformer/image_processing_segformer.py line 25 is a
+# module-scope `import torchvision.transforms.v2.functional as tvF`, and the
+# class is built on `TorchvisionBackend`. transformers' lazy-import machinery
+# lets `from transformers import SegformerImageProcessor` SUCCEED without
+# torchvision installed and then raises ImportError at .from_pretrained() call
+# time. Omitting this line does not break the import; it breaks the first real
+# parse. See this spec's section 11's torchvision risk entry.
+torchvision>=0.29,<1

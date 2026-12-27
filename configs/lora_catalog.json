@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "loras": {
+    "saree_lora.safetensors": {
+      "tags": ["identity", "saree"],
+      "trigger": "saree"
+    },
+    "real_skin_texture_flux.safetensors": {
+      "tags": ["skin"],
+      "trigger": "aidmarealisticskin"
+    },
+    "detailed_imperfect_skin_flux.safetensors": {
+      "tags": ["skin"],
+      "trigger": "skin imperfections."
+    },
+    "remove_clothing_censors_v2.safetensors": {
+      "tags": ["nude"],
+      "trigger": null
+    },
+    "flux_nsfw_master.safetensors": {
+      "tags": ["nude"],
+      "trigger": null
+    },
+    "natural_breasts_flux.safetensors": {
+      "tags": ["body", "nude"],
+      "trigger": null
+    },
+    "hourglassv2_flux.safetensors": {
+      "tags": ["body"],
+      "trigger": "hourglass body shape"
+    },
+    "amateurphoto-v6-forcu.safetensors": {
+      "tags": ["realism", "skin"],
+      "trigger": null
+    }
+  }
+}

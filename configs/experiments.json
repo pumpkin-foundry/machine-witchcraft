@@ -1,0 +1,70 @@
+{
+  "E1": {
+    "title": "Rescore H1-H6 baseline",
+    "knob": "QA scoring across hero candidates",
+    "hypothesis": "Quantify H1-H6 identity, skin HF, and clothing leak",
+    "status": "open",
+    "arms": {
+      "baseline": {
+        "description": "Recorded H1-H6 renders",
+        "is_baseline": true
+      }
+    }
+  },
+  "E2": {
+    "title": "Face-morph A/B",
+    "knob": "FaceDetailer stage placement and face-path PuLID",
+    "hypothesis": "Single Stage-2 FaceDetailer (H6) preserves face geometry better than double FaceDetailer (hero5)",
+    "status": "open",
+    "arms": {
+      "h6_baseline": {
+        "description": "FaceDetailer in Stage 2 only (denoise 0.22, beta)",
+        "is_baseline": true
+      },
+      "fd_both_stages": {
+        "description": "Hero5 parity (FaceDetailer in both stages, waiver)",
+        "is_baseline": false
+      },
+      "h6_fd_pulid": {
+        "description": "H6 + FaceDetailerSpec.pulid (waiver)",
+        "is_baseline": false
+      },
+      "no_fd": {
+        "description": "No FaceDetailer in either stage",
+        "is_baseline": false
+      }
+    }
+  },
+  "E3": {
+    "title": "ModelSamplingFlux dimensions on/off",
+    "knob": "patch_model_sampling_dims",
+    "hypothesis": "Matching ModelSamplingFlux width/height to latent size improves shift calibration",
+    "status": "open",
+    "arms": {
+      "off": {
+        "description": "Template 1024x1024 (default)",
+        "is_baseline": true
+      },
+      "on": {
+        "description": "Patched to job width/height",
+        "is_baseline": false
+      }
+    }
+  },
+  "E4": {
+    "title": "Split CLIP-L / T5-XXL encoding",
+    "knob": "CLIPTextEncodeFlux split encoding",
+    "hypothesis": "Separating short tags in clip_l from scene prose in t5xxl improves prompt adherence",
+    "status": "open",
+    "arms": {
+      "off": {
+        "description": "Single CLIPTextEncode (default)",
+        "is_baseline": true
+      },
+      "on": {
+        "description": "CLIPTextEncodeFlux with clip_l <= 50 words",
+        "is_baseline": false
+      }
+    }
+  }
+}

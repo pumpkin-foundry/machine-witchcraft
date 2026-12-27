@@ -1,0 +1,61 @@
+# Image Generation Workflow — Follow Exactly
+
+This repo's image pipeline has a strict human-in-the-loop process. Do NOT write
+enrichment prompts yourself, do NOT skip approval, and do NOT run generation
+before the user has explicitly approved the enriched prompt text.
+
+## The correct workflow, step by step
+
+1. **Ask, don't invent.** When the user wants a new image, do not draft the
+   creative prompt yourself. Ask them what they want to make, using the
+   existing character themes as the starting menu:
+   - `characters/persona_1.json` — photorealistic human character
+   - `characters/capybara.json` — flat-vector cartoon capybara mascot ("Clover")
+   Ask which character, and which job-level details they want to specify:
+   `pose`, `expression`, `setting`, `outfit`, `camera`. They do not need to
+   fill in every field — only what they care about for this shot.
+
+2. **Send their raw guidelines to Rocinante via the MCP tool — do not enrich
+   it yourself.** Call the registered `ask_creative_model` MCP tool
+   (talks to Rocinante via Ollama) with exactly what the user described. Do
+   not rewrite, embellish, or "improve" their guidelines before sending them
+   — pass their words through as the `prompt` argument.
+
+3. **Show the raw enriched output verbatim.** Display Rocinante's full
+   response to the user exactly as returned. Do not summarize it, do not
+   pre-edit it, do not silently fix anything you think looks wrong.
+
+4. **Stop and wait for explicit approval.** Do not proceed until the user
+   says something equivalent to "yes", "approved", "use this", or gives a
+   revision request. If they ask for changes, send a revised guideline back
+   to Rocinante (step 2) and show the new output (step 3) — repeat until
+   approved. Never assume approval from silence or from a vague reply.
+
+5. **Only after explicit approval:** copy the approved text into the
+   relevant job config file for that character (`prompt.json` for persona_1,
+   `prompt_capybara.json` for capybara, or a new job file following the same
+   shape) — into the correct job-level field(s) only (`pose`, `expression`,
+   `setting`, `outfit`, `camera`, `mood`). Never touch `character_id` or any
+   field that belongs to the character profile itself.
+
+6. **Run generation only after the file is written and the user has
+   confirmed the file looks right:**
+   ```
+   ./generate.sh --config <the-job-config-file>.json
+   ```
+   (equivalent to `.venv/bin/python generate_from_json.py --config <file>`)
+
+## Hard rules
+
+- You have real tool execution access in this environment (`run_commands`,
+  `read_files`, and registered MCP tools). Never claim you cannot execute
+  code, start local services, or call the Ollama/MCP tool — you can, and are
+  expected to, for every step above.
+- Never write your own creative/enrichment prompt text into a job config
+  file. Every enrichment must come from Rocinante via the `ask_creative_model`
+  MCP tool, shown to and approved by the user first.
+- Never run `generate.sh` / `generate_from_json.py` without the user's prior
+  explicit approval of the exact prompt content that will be used.
+- Do not edit `agent/*.py` or other core pipeline files as
+  part of this workflow unless the user explicitly asks for a code change —
+  this workflow only touches job config JSON files.

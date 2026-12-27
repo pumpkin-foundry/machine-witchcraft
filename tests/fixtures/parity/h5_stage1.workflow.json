@@ -1,0 +1,510 @@
+{
+ "10": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "ae.safetensors"
+  }
+ },
+ "100": {
+  "class_type": "LoraLoader",
+  "inputs": {
+   "clip": [
+    "11",
+    0
+   ],
+   "lora_name": "detailed_imperfect_skin_flux.safetensors",
+   "model": [
+    "12",
+    0
+   ],
+   "strength_clip": 0.6,
+   "strength_model": 0.6
+  }
+ },
+ "101": {
+  "class_type": "LoraLoader",
+  "inputs": {
+   "clip": [
+    "100",
+    1
+   ],
+   "lora_name": "real_skin_texture_flux.safetensors",
+   "model": [
+    "100",
+    0
+   ],
+   "strength_clip": 0.5,
+   "strength_model": 0.5
+  }
+ },
+ "102": {
+  "class_type": "LoraLoader",
+  "inputs": {
+   "clip": [
+    "101",
+    1
+   ],
+   "lora_name": "natural_breasts_flux.safetensors",
+   "model": [
+    "101",
+    0
+   ],
+   "strength_clip": 0.6,
+   "strength_model": 0.6
+  }
+ },
+ "103": {
+  "class_type": "LoraLoader",
+  "inputs": {
+   "clip": [
+    "102",
+    1
+   ],
+   "lora_name": "remove_clothing_censors_v2.safetensors",
+   "model": [
+    "102",
+    0
+   ],
+   "strength_clip": 0.6,
+   "strength_model": 0.6
+  }
+ },
+ "11": {
+  "class_type": "DualCLIPLoader",
+  "inputs": {
+   "clip_name1": "clip_l.safetensors",
+   "clip_name2": "t5xxl_fp8_e4m3fn_scaled.safetensors",
+   "type": "flux"
+  }
+ },
+ "12": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "flux1-dev-fp8.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "13": {
+  "class_type": "SamplerCustomAdvanced",
+  "inputs": {
+   "guider": [
+    "22",
+    0
+   ],
+   "latent_image": [
+    "27",
+    0
+   ],
+   "noise": [
+    "25",
+    0
+   ],
+   "sampler": [
+    "16",
+    0
+   ],
+   "sigmas": [
+    "17",
+    0
+   ]
+  }
+ },
+ "150": {
+  "class_type": "LoraLoader",
+  "inputs": {
+   "clip": [
+    "11",
+    0
+   ],
+   "lora_name": "saree_lora.safetensors",
+   "model": [
+    "12",
+    0
+   ],
+   "strength_clip": 0.9,
+   "strength_model": 0.9
+  }
+ },
+ "151": {
+  "class_type": "LoraLoader",
+  "inputs": {
+   "clip": [
+    "150",
+    1
+   ],
+   "lora_name": "detailed_imperfect_skin_flux.safetensors",
+   "model": [
+    "150",
+    0
+   ],
+   "strength_clip": 0.6,
+   "strength_model": 0.6
+  }
+ },
+ "152": {
+  "class_type": "LoraLoader",
+  "inputs": {
+   "clip": [
+    "151",
+    1
+   ],
+   "lora_name": "real_skin_texture_flux.safetensors",
+   "model": [
+    "151",
+    0
+   ],
+   "strength_clip": 0.5,
+   "strength_model": 0.5
+  }
+ },
+ "16": {
+  "class_type": "KSamplerSelect",
+  "inputs": {
+   "sampler_name": "euler"
+  }
+ },
+ "17": {
+  "class_type": "BasicScheduler",
+  "inputs": {
+   "denoise": 1.0,
+   "model": [
+    "30",
+    0
+   ],
+   "scheduler": "beta",
+   "steps": 26
+  }
+ },
+ "200": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "mw_poses/mw_c4920e7af1e64138.png"
+  }
+ },
+ "201": {
+  "class_type": "ControlNetLoader",
+  "inputs": {
+   "control_net_name": "FLUX.1-dev-ControlNet-Union-Pro.safetensors"
+  }
+ },
+ "202": {
+  "class_type": "SetShakkerLabsUnionControlNetType",
+  "inputs": {
+   "control_net": [
+    "201",
+    0
+   ],
+   "type": "pose"
+  }
+ },
+ "203": {
+  "class_type": "ControlNetApplyAdvanced",
+  "inputs": {
+   "control_net": [
+    "202",
+    0
+   ],
+   "end_percent": 0.7,
+   "image": [
+    "200",
+    0
+   ],
+   "negative": [
+    "40",
+    0
+   ],
+   "positive": [
+    "26",
+    0
+   ],
+   "start_percent": 0.0,
+   "strength": 0.68,
+   "vae": [
+    "10",
+    0
+   ]
+  }
+ },
+ "22": {
+  "class_type": "BasicGuider",
+  "inputs": {
+   "conditioning": [
+    "203",
+    0
+   ],
+   "model": [
+    "604",
+    0
+   ]
+  }
+ },
+ "25": {
+  "class_type": "RandomNoise",
+  "inputs": {
+   "noise_seed": 920001
+  }
+ },
+ "26": {
+  "class_type": "FluxGuidance",
+  "inputs": {
+   "conditioning": [
+    "6",
+    0
+   ],
+   "guidance": 2.5
+  }
+ },
+ "27": {
+  "class_type": "EmptySD3LatentImage",
+  "inputs": {
+   "batch_size": 1,
+   "height": 1152,
+   "width": 768
+  }
+ },
+ "30": {
+  "class_type": "ModelSamplingFlux",
+  "inputs": {
+   "base_shift": 0.5,
+   "height": 1024,
+   "max_shift": 1.15,
+   "model": [
+    "103",
+    0
+   ],
+   "width": 1024
+  }
+ },
+ "301": {
+  "class_type": "ModelSamplingFlux",
+  "inputs": {
+   "base_shift": 0.5,
+   "height": 1024,
+   "max_shift": 1.15,
+   "model": [
+    "152",
+    0
+   ],
+   "width": 1024
+  }
+ },
+ "40": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "clip": [
+    "11",
+    0
+   ],
+   "text": ""
+  }
+ },
+ "41": {
+  "class_type": "UltralyticsDetectorProvider",
+  "inputs": {
+   "model_name": "bbox/face_yolov8m.pt"
+  }
+ },
+ "42": {
+  "class_type": "UltralyticsDetectorProvider",
+  "inputs": {
+   "model_name": "bbox/hand_yolov8s.pt"
+  }
+ },
+ "43": {
+  "class_type": "FaceDetailer",
+  "inputs": {
+   "bbox_crop_factor": 3.0,
+   "bbox_detector": [
+    "41",
+    0
+   ],
+   "bbox_dilation": 6,
+   "bbox_threshold": 0.6,
+   "cfg": 1.0,
+   "clip": [
+    "152",
+    1
+   ],
+   "cycle": 1,
+   "denoise": 0.4,
+   "drop_size": 10,
+   "feather": 5,
+   "force_inpaint": true,
+   "guide_size": 512,
+   "guide_size_for": true,
+   "image": [
+    "8",
+    0
+   ],
+   "max_size": 1024,
+   "model": [
+    "301",
+    0
+   ],
+   "negative": [
+    "40",
+    0
+   ],
+   "noise_mask": true,
+   "positive": [
+    "26",
+    0
+   ],
+   "sam_bbox_expansion": 0,
+   "sam_detection_hint": "center-1",
+   "sam_dilation": 0,
+   "sam_mask_hint_threshold": 0.7,
+   "sam_mask_hint_use_negative": "False",
+   "sam_threshold": 0.93,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "seed": 12345,
+   "steps": 20,
+   "vae": [
+    "10",
+    0
+   ],
+   "wildcard": ""
+  }
+ },
+ "44": {
+  "class_type": "FaceDetailer",
+  "inputs": {
+   "bbox_crop_factor": 2.0,
+   "bbox_detector": [
+    "42",
+    0
+   ],
+   "bbox_dilation": 4,
+   "bbox_threshold": 0.65,
+   "cfg": 1.0,
+   "clip": [
+    "152",
+    1
+   ],
+   "cycle": 1,
+   "denoise": 0.4,
+   "drop_size": 10,
+   "feather": 5,
+   "force_inpaint": true,
+   "guide_size": 512,
+   "guide_size_for": true,
+   "image": [
+    "43",
+    0
+   ],
+   "max_size": 1024,
+   "model": [
+    "301",
+    0
+   ],
+   "negative": [
+    "40",
+    0
+   ],
+   "noise_mask": true,
+   "positive": [
+    "26",
+    0
+   ],
+   "sam_bbox_expansion": 0,
+   "sam_detection_hint": "center-1",
+   "sam_dilation": 0,
+   "sam_mask_hint_threshold": 0.7,
+   "sam_mask_hint_use_negative": "False",
+   "sam_threshold": 0.93,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "seed": 12345,
+   "steps": 20,
+   "vae": [
+    "10",
+    0
+   ],
+   "wildcard": ""
+  }
+ },
+ "6": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "clip": [
+    "103",
+    1
+   ],
+   "text": "aidmarealisticskin, skin imperfections. PLACEHOLDER_PROMPT"
+  }
+ },
+ "600": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "mw_poses/mw_a090152f57fa1d63.png"
+  }
+ },
+ "601": {
+  "class_type": "PulidFluxModelLoader",
+  "inputs": {
+   "pulid_file": "pulid_flux_v0.9.1.safetensors"
+  }
+ },
+ "602": {
+  "class_type": "PulidFluxInsightFaceLoader",
+  "inputs": {
+   "provider": "CUDA"
+  }
+ },
+ "603": {
+  "class_type": "PulidFluxEvaClipLoader",
+  "inputs": {}
+ },
+ "604": {
+  "class_type": "ApplyPulidFlux",
+  "inputs": {
+   "end_at": 1.0,
+   "eva_clip": [
+    "603",
+    0
+   ],
+   "face_analysis": [
+    "602",
+    0
+   ],
+   "image": [
+    "600",
+    0
+   ],
+   "model": [
+    "30",
+    0
+   ],
+   "pulid_flux": [
+    "601",
+    0
+   ],
+   "start_at": 0.0,
+   "weight": 0.9
+  }
+ },
+ "8": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "13",
+    0
+   ],
+   "vae": [
+    "10",
+    0
+   ]
+  }
+ },
+ "9": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "filename_prefix": "ComfyUI",
+   "images": [
+    "44",
+    0
+   ]
+  }
+ }
+}

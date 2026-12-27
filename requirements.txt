@@ -1,0 +1,30 @@
+pydantic>=2.7,<3
+httpx>=0.27,<1
+pytest>=8.3,<9
+pytest-asyncio>=0.24,<1
+ruff>=0.5,<1
+mypy>=1.10,<2
+python-dotenv>=1.0,<2
+
+# Pillow and numpy are used directly by agent/pose_regions.py (and by
+# existing session tooling) but were previously present in .venv only by
+# accident of something else installing them -- pin explicitly so a fresh
+# clone doesn't break. See docs/superpowers/specs/
+# 2026-09-16-flux-pose-derived-detail-regions.md section 3.2.
+pillow>=11,<13
+numpy>=2,<3
+
+# Pose-derived detail-region bboxes (Phase 3). NEVER >=1.0 -- mediapipe
+# 1.0.1 hard-aborts (SIGABRT, uncatchable) on this machine's Metal delegate
+# during PoseLandmarker graph open. The <0.11 upper bound is a deliberate
+# wall against that, not lazy pinning. See spec section 3.1. Local-only
+# dependency (~150-200MB incl. opencv-contrib-python) -- never installed
+# on the pod; the import in agent/pose_regions.py is local to
+# detect_joints(), so the rest of the module works without it.
+mediapipe>=0.10.35,<0.11
+
+# Clothing-segmentation detail regions (torch/transformers/torchvision) live
+# in requirements-parser.txt, NOT here -- LOCAL-MAC-ONLY, never installed on
+# the pod or in CI. Do not merge the two files. See
+# docs/superpowers/specs/2026-09-16-clothing-segmentation-regions.md
+# section 8.4.

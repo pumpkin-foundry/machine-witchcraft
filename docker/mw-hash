@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Lazy file SHA-256 hasher cached by (relpath, size, mtime_ns) (Inc 1, stdlib-only)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+DEFAULT_CACHE = Path("/workspace/mw/hash_cache.json")
+
+
+def hash_file_cached(
+    path: Path,
+    *,
+    root: Path | None = None,
+    cache_path: Path = DEFAULT_CACHE,
+) -> str:
+    st = path.stat()
+    key = str(path.relative_to(root)) if root is not None else str(path)
+    cache: dict[str, dict[str, object]] = {}
+    if cache_path.exists():
+        try:
+            raw = json.loads(cache_path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                cache = raw
+        except Exception:  # noqa: BLE001
+            cache = {}
+
+    entry = cache.get(key)
+    if (
+        isinstance(entry, dict)
+        and entry.get("size") == st.st_size
+        and entry.get("mtime_ns") == st.st_mtime_ns
+        and isinstance(entry.get("sha256"), str)
+    ):
+        return str(entry["sha256"])
+
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while chunk := f.read(65536):
+            h.update(chunk)
+    digest = h.hexdigest()
+
+    cache[key] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns, "sha256": digest}
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = cache_path.with_suffix(f".tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(cache, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, cache_path)
+    return digest
+
+
+def _self_test() -> int:
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "sample.bin"
+        c = Path(td) / "cache.json"
+        p.write_bytes(b"machine-witchcraft")
+        d1 = hash_file_cached(p, root=Path(td), cache_path=c)
+        d2 = hash_file_cached(p, root=Path(td), cache_path=c)
+        assert d1 == d2 == hashlib.sha256(b"machine-witchcraft").hexdigest()
+    print("mw-hash self-test PASSED")
+    return 0
+
+
+def main() -> int:
+    if "--self-test" in sys.argv:
+        return _self_test()
+    if len(sys.argv) < 2:
+        print("Usage: mw-hash [--self-test] <file> [<file>...]", file=sys.stderr)
+        return 2
+    for arg in sys.argv[1:]:
+        p = Path(arg)
+        print(f"{hash_file_cached(p)}  {p}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

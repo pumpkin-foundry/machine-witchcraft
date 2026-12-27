@@ -1,0 +1,17 @@
+{
+  "character_id": "persona_2",
+  "core_identity": "White feral woman who loves to go hiking and take photos. She is a caucasian and latina mix. Since she is feral, she dresses up in risky dresses.",
+  "character_type": "human",
+  "physical_descriptors": {},
+  "negative_allowlist": [],
+  "negative_extra": [],
+  "lora_path": "output/persona_2/hiking_lora.safetensors",
+  "remote_lora_path": null,
+  "lora_strength": 1.0,
+  "use_lora": true,
+  "style_register": "photorealistic candid photography, raw unedited photo, natural skin pores, no post-processing, harsh natural lighting, unfiltered, hyper-detailed skin texture, visible natural skin marks and imperfections",
+  "seed_bank": [42],
+  "reference_image_path": null,
+  "created_at": "2026-09-16T18:30:00",
+  "updated_at": "2026-09-16T18:30:00"
+}

@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "description": "Human-authored wardrobe_mode and pose_id mapping for legacy pre-Phase-1 sidecars (LG-03/04). Never inferred from prompt text.",
+  "entries": {}
+}

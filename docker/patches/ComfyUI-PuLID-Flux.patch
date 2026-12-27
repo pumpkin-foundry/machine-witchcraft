@@ -1,0 +1,23 @@
+diff --git a/pulidflux.py b/pulidflux.py
+index 50c0818..29025a0 100644
+--- a/pulidflux.py
++++ b/pulidflux.py
+@@ -72,7 +72,18 @@ def forward_orig(
+     y: Tensor,
+     guidance: Tensor = None,
+     control=None,
++    timestep_zero_index=None,
++    transformer_options={},
++    attn_mask: Tensor = None,
+ ) -> Tensor:
++    # PATCHED: core ComfyUI's Flux forward_orig() gained these three kwargs
++    # (timestep_zero_index, transformer_options, attn_mask) after this file
++    # was forked; accepted and intentionally unused here -- PuLID's block
++    # calls below already omit them, and DoubleStreamBlock/SingleStreamBlock
++    # default them to None/{} internally, so omitting is safe, not silently
++    # wrong. This sacrifices support for whatever newer sampler features rely
++    # on these (e.g. modulation_dims_img from timestep_zero_index) but that
++    # is out of scope for a basic PuLID identity-conditioning pass.
+     if img.ndim != 3 or txt.ndim != 3:
+         raise ValueError("Input img and txt tensors must have 3 dimensions.")
+ 

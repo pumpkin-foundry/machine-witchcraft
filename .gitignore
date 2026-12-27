@@ -1,0 +1,53 @@
+.aider*
+__pycache__/
+*.py[cod]
+.venv/
+*.db
+.env
+
+# Project-specific
+output/
+logs/
+agent.db
+
+# Large model weights -- never commit these, they're downloaded/synced separately
+*.safetensors
+*.pt
+
+# Never commit training data/photos/results -- images, reference photos,
+# datasets, and any generated results. Real-person reference photos and any
+# training artifacts derived from them must never be committed either.
+training/
+train_persona_2*.yaml
+
+# Local machine artifacts
+.DS_Store
+.claude/
+
+# Job configs and prompt/system-prompt files -- contain real generated
+# content (explicit prompt text, character-specific settings). Kept local
+# only, never committed.
+prompt.json
+prompt_capybara.json
+archive/
+experiments/
+configs/machine-witchcraft-*.md
+
+# Runtime state, not source
+tools/.last_pod_id
+
+# Belongs to a separate local project (LoRA training tooling), not this repo
+start_training_pipeline.sh
+tools/auto_caption.py
+
+# Explicit prompt/job configs -- local only (spec phase1 section 9)
+prompt_*.json
+# SQLite sidecar files
+*.db-wal
+*.db-shm
+# Local per-machine character overlays: explicit physical descriptors live
+# here, never in the tracked characters/<id>.json (see agent/characters.py)
+characters/*.local.json
+
+# Local-only notes (explicit prose); kept on disk, never committed
+TODO.md

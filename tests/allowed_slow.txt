@@ -1,0 +1,7 @@
+# Every test marked `slow` must be listed here with a reason (M2): `slow` is
+# deselected by the gate (-m "not slow"), so an unaudited slow marker is a way
+# to hide a test from CI. One pytest node id per line; text after "#" is the
+# mandatory reason. tests/test_slow_policy.py fails on unlisted slow tests and
+# on stale entries.
+tests/test_garment_regions.py::test_derive_upper_garment_region_matches_known_good_bbox_on_reference_image  # real model inference: needs torch/transformers, the human-parser model asset and the local reference image
+tests/test_pose_regions.py::test_derive_regions_on_real_reference_photo_are_plausible  # real model inference: needs mediapipe, the pose model asset and the local reference photo

@@ -1,0 +1,47 @@
+{
+  "image_ref": "ghcr.io/rachitgoel89/mw-comfy@sha256:2daece9ada9e9a5f5ff075277dc6e99b1d0e8c73ba1fee77296e4e84289a115a",
+  "image_status": "provisional_unverified",
+  "network_volume_id": "m4st8dtubr",
+  "datacenter_id": "CA-MTL-1",
+  "gpu_preferences": [
+    {
+      "gpu_type_id": "NVIDIA A40",
+      "min_vram_gb": 48,
+      "max_price_per_hr": 0.69
+    },
+    {
+      "gpu_type_id": "NVIDIA RTX A6000",
+      "min_vram_gb": 48,
+      "max_price_per_hr": 0.79
+    },
+    {
+      "gpu_type_id": "NVIDIA L40S",
+      "min_vram_gb": 48,
+      "max_price_per_hr": 0.99
+    }
+  ],
+  "allowed_cuda_versions": [
+    "12.4",
+    "12.6",
+    "12.8",
+    "13.0",
+    "13.2"
+  ],
+  "container_disk_gb": 40,
+  "name_prefix": "mw-comfy",
+  "protected_pod_ids": [
+    "ppjz2bs6dqkmdc",
+    "ex1oesoxq2p6b0",
+    "85tr3dwtd6ak15"
+  ],
+  "protected_volume_ids": [
+    "hk9c7i87ke"
+  ],
+  "idle_timeout_s": 900,
+  "session_cap_usd": 3.0,
+  "boot_timeout_s": 900,
+  "local_port": 8189,
+  "ssh_key_path": "~/.ssh/runpod_witchcraft",
+  "registry_auth_id": "cmxnhihz300xnyiti6wkr6quf",
+  "provisional_note": "PROVISIONAL (UNVERIFIED): image index sha256:2daece9a... built by GitHub Actions run 49385871299 from tag pod-v2 / commit 0643f03; ComfyUI v0.30.0 (b1693ecb), controlnet_aux absent, single onnxruntime-gpu. VERIFIED on a real CPU pod: digest pull, watchdog starts first and heartbeats, host keys regenerated at boot, python3 wrapper + SSH PATH, self-test over SSH without a PATH prefix. NOT verified: ComfyUI start and 127.0.0.1 bind on a GPU pod, PuLID forward_orig patch load on v0.30.0, pod create via our API code, Bearer auth, watchdog terminate, and the H6 render-parity render (P1-T6). Promote to 'accepted' only after a supervised GPU run and a parity render."
+}

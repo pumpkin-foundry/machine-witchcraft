@@ -1,0 +1,19 @@
+{
+  "character_id": "persona_1",
+  "core_identity": "Mature South Asian woman in her early 40s, village-life setting, warm and playful, understated rural style",
+  "character_type": "human",
+  "negative_allowlist": [],
+  "negative_extra": [],
+  "lora_path": "training/output/persona_1/final/saree_lora.safetensors",
+  "remote_lora_path": null,
+  "lora_strength": 1.0,
+  "use_lora": true,
+  "style_register": "photorealistic candid photography, raw unedited photo, 35mm documentary look, natural film grain, natural lighting",
+  "seed_bank": [
+    920001,
+    1234567
+  ],
+  "reference_image_path": "output/persona_1_gold_v2_seed910004.png",
+  "created_at": "2026-09-15T00:00:00",
+  "updated_at": "2026-12-14T00:00:00"
+}
